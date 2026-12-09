@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AerialScout — In-Browser AI Drone Photography Lead Finder</title>
+  <meta
+    name="description"
+    content="Find real estate listings missing aerial drone photography using 100% in-browser CLIP Vision AI. Zero AI API keys, private local inference, photo auditing, and tailored agent outreach."
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b5d8a'/%3E%3Crect x='6' y='6' width='20' height='20' rx='4' fill='none' stroke='%23ffffff' stroke-width='2.2'/%3E%3Cpath d='M16 10v12M10 16h12' stroke='%23ffffff' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ffffff'/%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Sticky Top Navigation -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="1.8" />
+            <path d="M12 7V17M7 12H17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            <circle cx="12" cy="12" r="2.6" fill="currentColor" />
+            <circle cx="6.5" cy="6.5" r="1.3" fill="currentColor" opacity="0.6" />
+            <circle cx="17.5" cy="6.5" r="1.3" fill="currentColor" opacity="0.6" />
+            <circle cx="6.5" cy="17.5" r="1.3" fill="currentColor" opacity="0.6" />
+            <circle cx="17.5" cy="17.5" r="1.3" fill="currentColor" opacity="0.6" />
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <span class="brand-name">AerialScout</span>
+          <span class="brand-tag">In-Browser CLIP Vision Lead Finder</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="modelStatusPill" class="status-chip status-chip--idle" title="CLIP Vision model runs 100% locally in your browser">
+          <span class="status-dot"></span>
+          <span id="modelStatusText">CLIP Ready on Demand</span>
+        </div>
+
+        <button id="openSettingsBtn" class="btn btn-secondary" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7Z" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" stroke="currentColor" stroke-width="1.6"/>
+          </svg>
+          <span>Source: <strong id="activeSourceLabel">Demo Mode</strong></span>
+        </button>
+
+        <button id="exportCsvBtn" class="btn btn-primary" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Export Leads CSV</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Hero Intro & Command Panel -->
+    <section class="workspace-header" aria-label="Lead discovery workspace">
+      <div class="hero-row">
+        <div>
+          <h1>Spot listings missing aerial drone shots.</h1>
+          <p class="hero-subtitle">
+            Scan house listing photos directly in your browser with open-source CLIP Vision AI — no AI API keys, no server uploads, instant lead outreach.
+          </p>
+        </div>
+        <div class="hero-meta">
+          <span class="meta-item">Model: <code>Xenova/clip-vit-base-patch32</code></span>
+          <span class="meta-sep">•</span>
+          <span class="meta-item">100% Client-Side Web Worker</span>
+        </div>
+      </div>
+
+      <!-- Mode Switcher Tabs -->
+      <div class="command-card">
+        <div class="tabs-bar" role="tablist" aria-label="Listing input methods">
+          <button
+            id="tabBtnSearch"
+            class="tab-btn is-active"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            aria-controls="tabPanelSearch"
+            data-tab="search"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.9"/>
+              <path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+            </svg>
+            Area Search
+          </button>
+          <button
+            id="tabBtnDrop"
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="tabPanelDrop"
+            data-tab="drop"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" stroke="currentColor" stroke-width="1.8"/>
+            </svg>
+            Drop Photos / Folders
+          </button>
+          <button
+            id="tabBtnImport"
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="tabPanelImport"
+            data-tab="import"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M14 3v5h5M9 13h6M9 17h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            Import CSV / JSON
+          </button>
+        </div>
+
+        <!-- TAB 1: AREA SEARCH -->
+        <div id="tabPanelSearch" class="tab-panel is-active" role="tabpanel" aria-labelledby="tabBtnSearch">
+          <form id="searchForm" class="search-form">
+            <div class="field-group field-group--grow">
+              <label for="locationInput">City, State, or ZIP</label>
+              <input
+                id="locationInput"
+                type="text"
+                placeholder="e.g. Fort Lauderdale, FL or 33308"
+                value="Fort Lauderdale, FL"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="minPriceSelect">Min Price</label>
+              <select id="minPriceSelect">
+                <option value="0">Any Price</option>
+                <option value="300000">$300k+</option>
+                <option value="500000">$500k+</option>
+                <option value="750000">$750k+</option>
+                <option value="1000000">$1M+</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="maxListingsSelect">Max Listings</label>
+              <select id="maxListingsSelect">
+                <option value="6">6 listings</option>
+                <option value="12" selected>12 listings</option>
+                <option value="20">20 listings</option>
+                <option value="30">30 listings</option>
+                <option value="50">50 listings</option>
+              </select>
+            </div>
+
+            <div class="search-actions">
+              <button id="searchAreaBtn" class="btn btn-secondary" type="submit">
+                Search Area
+              </button>
+              <button id="scanAllBtn" class="btn btn-accent" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                  <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.9"/>
+                </svg>
+                Scan All with AI
+              </button>
+              <button id="stopScanBtn" class="btn btn-danger is-hidden" type="button">
+                Stop Scan
+              </button>
+            </div>
+          </form>
+          <p id="providerHintLine" class="helper-line">
+            Using <strong>Built-in Demo Mode</strong> (6 local listings: 4 ground-only leads &amp; 2 with aerial shots). Switch to RapidAPI, SimplyRETS MLS, or Custom JSON in <button id="inlineSettingsLink" type="button" class="link-btn">Data Source Settings</button>.
+          </p>
+        </div>
+
+        <!-- TAB 2: DROP PHOTOS / FOLDERS -->
+        <div id="tabPanelDrop" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnDrop">
+          <div class="drop-workspace">
+            <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Drop listing photos or multiple property folders">
+              <div class="drop-zone-icon" aria-hidden="true">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 16V7m0 0-3.5 3.5M12 7l3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M4 15v2a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="drop-zone-title">Drag &amp; drop listing photos or property folders here</div>
+              <p class="drop-zone-sub">
+                Each dropped or selected subfolder automatically becomes its own listing card. Files never leave your computer.
+              </p>
+              <div class="drop-zone-buttons">
+                <label class="btn btn-primary" for="folderPickerInput">
+                  Select Listing Folders
+                </label>
+                <label class="btn btn-secondary" for="photoPickerInput">
+                  Select Photos
+                </label>
+              </div>
+              <input
+                id="folderPickerInput"
+                type="file"
+                webkitdirectory
+                directory
+                multiple
+                accept="image/*"
+                class="sr-only"
+              />
+              <input
+                id="photoPickerInput"
+                type="file"
+                multiple
+                accept="image/*"
+                class="sr-only"
+              />
+            </div>
+
+            <div class="drop-options">
+              <div class="field-group">
+                <label for="looseListingNameInput">Label for Loose Dropped Photos (Optional)</label>
+                <input
+                  id="looseListingNameInput"
+                  type="text"
+                  placeholder="e.g. 742 Evergreen Terrace"
+                />
+              </div>
+              <label class="checkbox-row">
+                <input id="autoScanDropCheck" type="checkbox" checked />
+                <span>Auto-scan locally with CLIP AI immediately after adding</span>
+              </label>
+              <label class="checkbox-row">
+                <input id="appendDropCheck" type="checkbox" checked />
+                <span>Append to existing listings (uncheck to replace current list)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: IMPORT CSV / JSON -->
+        <div id="tabPanelImport" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnImport">
+          <div class="import-workspace">
+            <div class="import-toolbar">
+              <div class="import-toolbar-left">
+                <label class="btn btn-secondary" for="importFileInput">Upload .csv / .json</label>
+                <input id="importFileInput" type="file" accept=".csv,.json,text/csv,application/json" class="sr-only" />
+                <button id="loadSampleCsvBtn" class="btn btn-secondary" type="button">Load Sample Template</button>
+                <button id="downloadSampleCsvBtn" class="btn btn-ghost" type="button">Download CSV Template</button>
+              </div>
+              <div class="import-toolbar-right">
+                <label class="checkbox-row checkbox-row--inline">
+                  <input id="autoScanImportCheck" type="checkbox" checked />
+                  <span>Auto-scan after import</span>
+                </label>
+                <button id="runImportBtn" class="btn btn-primary" type="button">Import Listings</button>
+              </div>
+            </div>
+            <textarea
+              id="importTextarea"
+              class="code-textarea"
+              rows="5"
+              placeholder="Paste exported MLS, Redfin, or Zillow CSV (with a pipe-delimited photos column like url1|url2) or JSON array of listings…"
+            ></textarea>
+            <p class="helper-line">
+              Tip: Remote MLS image CDNs without CORS headers can be scanned cleanly by setting your Cloudflare Worker proxy URL in Data Source Settings.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live AI Progress Bar Banner -->
+    <section id="progressBanner" class="progress-banner is-hidden" aria-live="polite">
+      <div class="progress-top">
+        <div class="progress-text">
+          <span id="progressBadge" class="progress-badge">AI MODEL</span>
+          <span id="progressMessage">Initializing CLIP Vision model…</span>
+        </div>
+        <div class="progress-right">
+          <span id="progressPercent" class="mono-num">0%</span>
+          <button id="bannerStopBtn" class="btn btn-danger btn-sm" type="button">Stop</button>
+        </div>
+      </div>
+      <div class="progress-track">
+        <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+      </div>
+    </section>
+
+    <!-- KPI Summary Cards -->
+    <section class="kpi-grid" aria-label="Scan summary metrics">
+      <button class="kpi-card" type="button" data-filter="all">
+        <span class="kpi-label">Total Listings</span>
+        <span id="kpiTotal" class="kpi-value mono-num">0</span>
+        <span id="kpiPhotosSub" class="kpi-sub">0 photos queued</span>
+      </button>
+
+      <button class="kpi-card kpi-card--lead" type="button" data-filter="lead">
+        <span class="kpi-label">No Aerials (Leads)</span>
+        <span id="kpiLeads" class="kpi-value mono-num">0</span>
+        <span id="kpiLeadRateSub" class="kpi-sub">Ready to pitch</span>
+      </button>
+
+      <button class="kpi-card kpi-card--aerial" type="button" data-filter="has-aerial">
+        <span class="kpi-label">Has Aerials</span>
+        <span id="kpiAerials" class="kpi-value mono-num">0</span>
+        <span id="kpiAerialSub" class="kpi-sub">Already covered</span>
+      </button>
+
+      <button class="kpi-card" type="button" data-filter="unscanned">
+        <span class="kpi-label">Unscanned</span>
+        <span id="kpiUnscanned" class="kpi-value mono-num">0</span>
+        <span class="kpi-sub">Awaiting CLIP scan</span>
+      </button>
+    </section>
+
+    <!-- Filter Pills + Live Aerial Threshold Controls -->
+    <section class="controls-bar" aria-label="Filtering and threshold controls">
+      <div class="filter-pills" role="group" aria-label="Filter listings by aerial status">
+        <button class="filter-pill is-active" type="button" data-filter="all">
+          All <span id="pillCountAll" class="pill-count">0</span>
+        </button>
+        <button class="filter-pill filter-pill--lead" type="button" data-filter="lead">
+          No Aerials (Leads) <span id="pillCountLead" class="pill-count">0</span>
+        </button>
+        <button class="filter-pill filter-pill--aerial" type="button" data-filter="has-aerial">
+          Has Aerials <span id="pillCountAerial" class="pill-count">0</span>
+        </button>
+        <button class="filter-pill" type="button" data-filter="unscanned">
+          Unscanned <span id="pillCountUnscanned" class="pill-count">0</span>
+        </button>
+      </div>
+
+      <div class="controls-right">
+        <div class="threshold-control" title="Adjust minimum CLIP Aerial probability to classify a photo as an aerial drone shot. Recalculates instantly without re-running AI.">
+          <div class="threshold-header">
+            <label for="thresholdSlider">Aerial Threshold</label>
+            <strong id="thresholdValue" class="mono-num">55%</strong>
+          </div>
+          <input
+            id="thresholdSlider"
+            type="range"
+            min="35"
+            max="85"
+            step="1"
+            value="55"
+            aria-label="Aerial probability threshold percentage"
+          />
+        </div>
+
+        <div class="sort-control">
+          <label for="sortSelect" class="sr-only">Sort listings</label>
+          <select id="sortSelect">
+            <option value="leads-first">Sort: Leads First</option>
+            <option value="price-desc">Sort: Highest Price</option>
+            <option value="aerial-asc">Sort: Lowest Aerial %</option>
+            <option value="default">Sort: Default Order</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Listings Grid -->
+    <section id="listingsSection" aria-label="Real estate listings">
+      <div id="listingsGrid" class="listings-grid"></div>
+      <div id="emptyState" class="empty-state is-hidden">
+        <h3>No listings match this filter</h3>
+        <p id="emptyStateText">Try switching filter pills, lowering the Min Price, or dropping local listing folders.</p>
+        <button id="resetFilterBtn" class="btn btn-secondary" type="button">Show All Listings</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification Area -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- MODAL 1: Photo Audit & Drone Outreach Pitch -->
+  <div id="auditModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="auditModalTitle">
+    <div class="modal-panel modal-panel--xl">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title-row">
+            <h2 id="auditModalTitle">Listing Photo Audit</h2>
+            <span id="auditStatusBadge" class="status-badge">Unscanned</span>
+          </div>
+          <p id="auditModalSubtitle" class="modal-subtitle"></p>
+        </div>
+        <div class="modal-header-actions">
+          <button id="rescanSingleBtn" class="btn btn-secondary btn-sm" type="button">Scan Listing</button>
+          <a id="auditExternalLink" class="btn btn-ghost btn-sm is-hidden" href="#" target="_blank" rel="noopener noreferrer">Open Listing ↗</a>
+          <button id="closeAuditModalBtn" class="icon-close-btn" type="button" aria-label="Close modal">✕</button>
+        </div>
+      </div>
+
+      <div class="audit-modal-body">
+        <!-- Left: Photo Audit Grid -->
+        <div class="audit-photos-pane">
+          <div class="pane-heading">
+            <h3>Photo Classification Audit</h3>
+            <span id="auditThresholdNote" class="pane-meta">Threshold: 55%</span>
+          </div>
+          <div id="auditPhotosList" class="audit-photos-list"></div>
+        </div>
+
+        <!-- Right: Drone Outreach Pitch -->
+        <aside class="outreach-pane">
+          <div class="pane-heading">
+            <h3>Drone Outreach Pitch</h3>
+            <button id="regeneratePitchBtn" class="link-btn" type="button">Reset template</button>
+          </div>
+
+          <div id="outreachVerdictBox" class="verdict-box"></div>
+
+          <div class="outreach-fields">
+            <div class="field-row-2">
+              <div class="field-group">
+                <label for="pitchAgentName">Listing Agent Name</label>
+                <input id="pitchAgentName" type="text" placeholder="Agent name" />
+              </div>
+              <div class="field-group">
+                <label for="pitchAgentEmail">Agent Email</label>
+                <input id="pitchAgentEmail" type="email" placeholder="agent@brokerage.com" />
+              </div>
+            </div>
+
+            <details class="pilot-profile-details">
+              <summary>Your Pilot Profile (saved locally)</summary>
+              <div class="pilot-profile-grid">
+                <div class="field-group">
+                  <label for="pilotNameInput">Your Name</label>
+                  <input id="pilotNameInput" type="text" />
+                </div>
+                <div class="field-group">
+                  <label for="pilotCompanyInput">Business / FAA Part 107</label>
+                  <input id="pilotCompanyInput" type="text" />
+                </div>
+                <div class="field-group">
+                  <label for="pilotPriceInput">Aerial Package Price</label>
+                  <input id="pilotPriceInput" type="text" />
+                </div>
+                <div class="field-group">
+                  <label for="pilotPortfolioInput">Portfolio URL</label>
+                  <input id="pilotPortfolioInput" type="url" />
+                </div>
+              </div>
+            </details>
+
+            <div class="field-group">
+              <label for="pitchSubjectInput">Email Subject</label>
+              <input id="pitchSubjectInput" type="text" />
+            </div>
+
+            <div class="field-group">
+              <label for="pitchBodyTextarea">Tailored Pitch Message</label>
+              <textarea id="pitchBodyTextarea" rows="10"></textarea>
+            </div>
+
+            <div class="outreach-actions">
+              <button id="copyPitchBtn" class="btn btn-primary" type="button">Copy Pitch</button>
+              <a id="mailtoPitchLink" class="btn btn-secondary" href="#">Open in Email (mailto)</a>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Data Source & Proxy Settings -->
+  <div id="settingsModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-panel modal-panel--md">
+      <div class="modal-header">
+        <div>
+          <h2 id="settingsModalTitle">Data Source Settings</h2>
+          <p class="modal-subtitle">Saved locally in your browser's <code>localStorage</code>. Never sent to any AerialScout server.</p>
+        </div>
+        <button id="closeSettingsModalBtn" class="icon-close-btn" type="button" aria-label="Close settings">✕</button>
+      </div>
+
+      <form id="settingsForm" class="settings-body">
+        <fieldset class="provider-selector">
+          <legend>Listing Data Source</legend>
+
+          <label class="provider-option">
+            <input type="radio" name="provider" value="demo" />
+            <div>
+              <strong>Built-in Demo Mode</strong>
+              <span>6 realistic local listings (4 ground-only leads + 2 aerial homes) using bundled sample photos.</span>
+            </div>
+          </label>
+
+          <label class="provider-option">
+            <input type="radio" name="provider" value="rapidapi" />
+            <div>
+              <strong>RapidAPI Real Estate</strong>
+              <span>Live listings via <code>real-time-real-estate-data.p.rapidapi.com</code>.</span>
+            </div>
+          </label>
+
+          <label class="provider-option">
+            <input type="radio" name="provider" value="simplyrets" />
+            <div>
+              <strong>SimplyRETS MLS API</strong>
+              <span>MLS feed with public sandbox defaults (<code>simplyrets</code> / <code>simplyrets</code>).</span>
+            </div>
+          </label>
+
+          <label class="provider-option">
+            <input type="radio" name="provider" value="custom" />
+            <div>
+              <strong>Custom JSON Endpoint</strong>
+              <span>Connect your own MLS/scraper API using <code>{location}</code>, <code>{minPrice}</code>, and <code>{limit}</code>.</span>
+            </div>
+          </label>
+        </fieldset>
+
+        <!-- RapidAPI Fields -->
+        <div id="settingsGroupRapidApi" class="provider-fields is-hidden">
+          <div class="field-group">
+            <label for="rapidApiKeyInput">RapidAPI Key (<code>x-rapidapi-key</code>)</label>
+            <input id="rapidApiKeyInput" type="password" placeholder="Paste your RapidAPI key" autocomplete="off" />
+          </div>
+          <div class="field-group">
+            <label for="rapidApiHostInput">RapidAPI Host</label>
+            <input id="rapidApiHostInput" type="text" value="real-time-real-estate-data.p.rapidapi.com" />
+          </div>
+        </div>
+
+        <!-- SimplyRETS Fields -->
+        <div id="settingsGroupSimplyRets" class="provider-fields is-hidden">
+          <div class="field-row-2">
+            <div class="field-group">
+              <label for="simplyRetsUserInput">SimplyRETS Username</label>
+              <input id="simplyRetsUserInput" type="text" placeholder="simplyrets" />
+            </div>
+            <div class="field-group">
+              <label for="simplyRetsPassInput">SimplyRETS Password</label>
+              <input id="simplyRetsPassInput" type="password" placeholder="simplyrets" />
+            </div>
+          </div>
+          <p class="helper-line">Leave as <code>simplyrets</code> / <code>simplyrets</code> to query SimplyRETS's free public MLS sandbox.</p>
+        </div>
+
+        <!-- Custom JSON Endpoint Fields -->
+        <div id="settingsGroupCustom" class="provider-fields is-hidden">
+          <div class="field-group">
+            <label for="customEndpointUrlInput">JSON Endpoint URL Template</label>
+            <input
+              id="customEndpointUrlInput"
+              type="url"
+              placeholder="https://api.yourdomain.com/listings?q={location}&minPrice={minPrice}&limit={limit}"
+            />
+          </div>
+          <div class="field-row-2">
+            <div class="field-group">
+              <label for="customHeaderNameInput">Optional Auth Header Name</label>
+              <input id="customHeaderNameInput" type="text" placeholder="Authorization or X-API-Key" />
+            </div>
+            <div class="field-group">
+              <label for="customHeaderValueInput">Optional Auth Header Value</label>
+              <input id="customHeaderValueInput" type="password" placeholder="Bearer ..." autocomplete="off" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional Cloudflare Worker Proxy -->
+        <div class="proxy-box">
+          <div class="field-group">
+            <label for="proxyUrlInput">Optional Cloudflare Worker CORS &amp; Image Proxy URL</label>
+            <div class="input-with-btn">
+              <input
+                id="proxyUrlInput"
+                type="url"
+                placeholder="https://aerialscout-proxy.your-subdomain.workers.dev"
+              />
+              <button id="testProxyBtn" class="btn btn-secondary btn-sm" type="button">Test</button>
+            </div>
+          </div>
+          <p class="helper-line">
+            Deploy the included 1-file <code>cloudflare-worker/worker.js</code> (<code>/proxy?url=...</code> &amp; <code>/image?url=...</code>) so live MLS APIs and cross-origin listing photo CDNs scan cleanly on GitHub Pages.
+          </p>
+        </div>
+
+        <div class="modal-footer">
+          <button id="resetSettingsBtn" class="btn btn-ghost" type="button">Reset Defaults</button>
+          <div class="modal-footer-right">
+            <button id="cancelSettingsBtn" class="btn btn-secondary" type="button">Cancel</button>
+            <button class="btn btn-primary" type="submit">Save &amp; Apply</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
